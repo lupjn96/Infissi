@@ -17,6 +17,10 @@ export interface Profile {
   overlap_mm: number;
   cut_angle: CutAngle;
   is_custom: boolean;
+  // Proprietà ingegneristiche (opzionali — usano default se non specificate)
+  peso_lineare_kg_m?: number; // kg/m lineare profilo
+  Uf?: number;                // Trasmittanza termica profilo W/m²K (EN ISO 10077-2)
+  inerzia_mm4?: number;       // Momento di inerzia sezione trasversale mm⁴ (EN 1993/1999)
   created_at?: string;
 }
 
@@ -89,4 +93,54 @@ export interface SelectedElement {
   index?: number;
   label?: string;
   dims?: { w: number; h: number };
+}
+
+// ── Vetro ────────────────────────────────────────────────────────────────────
+export interface VetroPreset {
+  id: string;
+  nome: string;
+  tipo: 'singolo' | 'camera' | 'triplo';
+  spessore_totale: number;    // mm totali del pacco vetro
+  Ug: number;                 // W/m²K — EN 673
+  peso_kg_m2: number;         // kg/m²
+  descrizione: string;
+}
+
+// ── Validazione ───────────────────────────────────────────────────────────────
+export type ValidationSeverity = 'error' | 'warning' | 'info';
+
+export interface ValidationIssue {
+  severity: ValidationSeverity;
+  code: string;
+  title: string;
+  detail: string;
+  norm?: string;              // riferimento normativo (es. "EN 14351-1")
+}
+
+// ── Ingegneria ────────────────────────────────────────────────────────────────
+export interface FerramantaResult {
+  numCerniere: number;
+  tipoCerniere: string;
+  capacitaKg: number;
+  noteSpeciali: string[];
+}
+
+export interface AntaEngineering {
+  index: number;
+  peso_profili_kg: number;
+  peso_vetro_kg: number;
+  peso_totale_kg: number;
+  ferramenta: FerramantaResult;
+  freccia_mm: number;
+  freccia_amm_mm: number;
+  freccia_ok: boolean;
+}
+
+export interface EngineeringResult {
+  ante: AntaEngineering[];
+  peso_totale_struttura_kg: number;
+  Uw: number;
+  classeT: { label: string; color: string };
+  area_tot_m2: number;
+  area_vetro_m2: number;
 }
