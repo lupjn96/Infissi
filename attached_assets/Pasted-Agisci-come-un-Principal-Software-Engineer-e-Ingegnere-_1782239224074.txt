@@ -1,0 +1,32 @@
+Agisci come un Principal Software Engineer e Ingegnere Meccanico specializzato in sistemi CAD/CAM per infissi e facciate continue. Prendi l'interfaccia base presente in `index.html` ed evolvila nel più potente configuratore parametrico industriale mobile-first (ottimizzato iOS) mai creato su Replit. 
+
+Riscrivi l'architettura logica implementando un motore geometrico avanzato basato sulle seguenti specifiche industriali:
+
+### 1. MOTORE GEOMETRICO REALE DEI PROFILI (Z, T, L, TUBOLARE)
+Sostituisci i calcoli lineari semplici con un sistema che gestisce le sezioni reali dei profili in millimetri:
+- **Profilo a Z (Telaio e Ante):** Definisci ogni pezzo con le variabili `LuceNetta`, `SpessoreCollo`, `AltezzaAletta`, `MisuraSormonto`. Calcola la misura di taglio sul filo esterno dell'aletta. Applica automaticamente le detrazioni per il sormonto dell'anta sul telaio in base all'aria impostata.
+- **Profilo a T (Montanti e Traversini divisori):** Calcola la lunghezza reale considerando che il profilo a T si inserisce nella battuta (collo) dei profili perimetrali. Formula: Lunghezza = Luce interna + (2 * SpessoreCollo della battuta).
+- **Inversione di Battuta (Nodi tra Ante):** Se il numero di ante è >= 2, calcola matematicamente i nodi di contatto. Se l'utente seleziona profili a Z, le ante devono incastrarsi specularmente nel nodo centrale inserendo lo spessore dell'invertitore di battuta e l'aria centrale.
+
+### 2. ARCHIVIO PROFILI PERSONALIZZATI (CRUD CON DATABASE)
+- Implementa un pannello "Database Profili" (collegato a Drizzle ORM / Postgres o LocalStorage come fallback sicuro).
+- Permetti all'utente di mappare i propri profili commerciali fornendo: Codice (es. JANSEN-01), Materiale (Ferro/Alluminio), Tipo Sezione (Z, T, L, Quadro), Base (mm), Altezza (mm), Spessore (mm), Dimensione Aletta (mm).
+- Nel configuratore principale, l'utente deve poter assegnare un profilo specifico del database separatamente a: Telaio Esterno, Perimetro Ante, Traversini Interni.
+
+### 3. INTERATTIVITÀ CAD "CLICK-TO-EDIT" SU SVG
+- Rendi ogni elemento dell'SVG (singoli montanti, traversi, vetri o ante) un oggetto DOM interattivo e cliccabile.
+- Al click/tocco (ottimizzato per iOS con hit-box minima 44x44px), l'elemento deve illuminarsi con un bagliore neon blu/verde e aprire un menu contestuale inferiore (iOS Bottom Sheet) che consenta di:
+  - Cambiare il profilo di quel singolo pezzo.
+  - Sdoppiare l'area selezionata (es. dividere un vetro inserendo un traverso a T orizzontale o verticale).
+  - Modificare la quota millimetrica di quella specifica sezione, ricalcolando a cascata tutto il disegno in tempo reale.
+
+### 4. ALGORITMO DI NESTING LINEARE REALE (OTTIMIZZAZIONE SFRIDO PRO)
+- Sostituisci il calcolo approssimativo dello sfrido con un vero algoritmo di ottimizzazione lineare (Greedy/First-Fit Decreasing).
+- Input: Array di tutti i pezzi da tagliare generati dalla distinta; Lunghezza barra standard = 6000mm; Spessore della lama di taglio = 4mm.
+- Output grafico nel pannello di destra: Mostra un elenco visivo delle barre da 6 metri necessarie. Per ogni barra, elenca i pezzi disposti in ordine di taglio e la misura del rimasuglio finale (Sfrido reale).
+
+### 5. INTERFACCIA PREMIUM "APPLE PRO" & PDF ULTRA-DENSE
+- **Grafica:** Sfondi scuri profondi (`#0A0A0C`), elementi dell'interfaccia sfocati ad effetto vetro (backdrop-filter), legende delle quote millimetriche dinamiche ed eleganti posizionate all'esterno della struttura.
+- **Esportazione:** Ottimizza il motore di stampa per generare una "Scheda Tecnica di Officina" in PDF perfetta. La prima pagina deve contenere il disegno CAD in SVG con quote leggibili ad alta risoluzione Retina. La seconda pagina deve contenere la distinta di taglio divisa per codice profilo e lo schema esatto del piano di nesting per l'operaio addetto alla troncatrice.
+
+Evita qualsiasi tipo di approssimazione matematica. Tutto deve basarsi sulle tolleranze reali inserite nei campi di input.

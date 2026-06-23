@@ -17,13 +17,19 @@ router.get('/profiles', async (_req, res) => {
 
 router.post('/profiles', async (req, res) => {
   try {
-    const body = req.body as NewProfile;
+    const b = req.body as NewProfile;
     const [row] = await db.insert(profiles).values({
-      name: body.name,
-      material: body.material ?? 'alluminio',
-      width_mm: body.width_mm ?? 45,
-      node_type: body.node_type ?? 'Z',
-      cut_angle: body.cut_angle ?? 90,
+      code: b.code ?? '',
+      name: b.name,
+      material: b.material ?? 'alluminio',
+      section_type: b.section_type ?? 'Z',
+      base_mm: b.base_mm ?? 45,
+      height_mm: b.height_mm ?? 45,
+      thickness_mm: b.thickness_mm ?? 2,
+      wing_mm: b.wing_mm ?? 21,
+      neck_mm: b.neck_mm ?? 2,
+      overlap_mm: b.overlap_mm ?? 18,
+      cut_angle: b.cut_angle ?? 90,
       is_custom: true,
     }).returning();
     res.status(201).json(row);
@@ -36,17 +42,20 @@ router.post('/profiles', async (req, res) => {
 router.put('/profiles/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const body = req.body as Partial<NewProfile>;
-    const [row] = await db.update(profiles)
-      .set({
-        name: body.name,
-        material: body.material,
-        width_mm: body.width_mm,
-        node_type: body.node_type,
-        cut_angle: body.cut_angle,
-      })
-      .where(eq(profiles.id, id))
-      .returning();
+    const b = req.body as Partial<NewProfile>;
+    const [row] = await db.update(profiles).set({
+      code: b.code,
+      name: b.name,
+      material: b.material,
+      section_type: b.section_type,
+      base_mm: b.base_mm,
+      height_mm: b.height_mm,
+      thickness_mm: b.thickness_mm,
+      wing_mm: b.wing_mm,
+      neck_mm: b.neck_mm,
+      overlap_mm: b.overlap_mm,
+      cut_angle: b.cut_angle,
+    }).where(eq(profiles.id, id)).returning();
     if (!row) return res.status(404).json({ error: 'Not found' });
     res.json(row);
   } catch (e) {
@@ -57,8 +66,7 @@ router.put('/profiles/:id', async (req, res) => {
 
 router.delete('/profiles/:id', async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
-    await db.delete(profiles).where(eq(profiles.id, id));
+    await db.delete(profiles).where(eq(profiles.id, parseInt(req.params.id)));
     res.status(204).send();
   } catch (e) {
     console.error(e);

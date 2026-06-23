@@ -1,54 +1,154 @@
 import { WindowConfig, GeometryResult, CutPiece } from '../types';
 
+/*
+ * MOTORE GEOMETRICO REALE — SerrCAD Pro
+ *
+ * Profilo Z:
+ *  ┌──────────────────┐  <- aletta esterna (wing_mm)
+ *  │       collo      │  <- neck_mm (spessore del collo)
+ *  └──────────────────┘  <- aletta interna (wing_mm)
+ *  ├─── base_mm ──────┤
+ *
+ * Telaio esterno (Z): tagli a 45° sulle misure esterne L e H
+ * Ante (Z): entrano nella battuta del telaio per `overlap_mm`; l'aria perim
+ *   è tra il collo del telaio e il fianco dell'anta
+ * Divisore (T): si inserisce nel collo (battuta) dei profili perimetrali
+ *   lunghezza = H_luce + 2 × neck_telaio
+ */
+
+const BLUE = '#3b82f6';
+const GREEN = '#10b981';
+const AMBER = '#f59e0b';
+
 export function calculateGeometry(config: WindowConfig): GeometryResult {
-  const { L, H, numAnte, profile, ariaPerimetrale, ariaNodi } = config;
-  const pw = profile.width_mm;
+  const {
+    L, H, numAnte,
+    profileTelaio: pT,
+    profileAnta: pA,
+    profileDivisore: pD,
+    ariaPerimetrale, ariaNodi, invertitoreSpessore,
+  } = config;
 
-  if (L <= 0 || H <= 0 || pw <= 0) {
-    return {
-      pieces: [], telaioH: 0, telaioL: 0, antaW: 0, antaH: 0,
-      antaX: () => 0, antaY: 0, profileWidth: pw,
-      ariaPerim: ariaPerimetrale, ariaNodi, valid: false,
-    };
-  }
+  const invalid: GeometryResult = {
+    pieces: [], H_luce: 0, L_luce: 0, antaW_netta: 0, antaW_cut: 0,
+    antaH_netta: 0, antaH_cut: 0, divisoreLen: 0,
+    antaX: () => 0, antaY: 0, frameBase: pT.base_mm, antaBase: pA.base_mm,
+    antaOverlap: pA.overlap_mm, ariaPerim: ariaPerimetrale, ariaNodi, invertitore: invertitoreSpessore,
+    valid: false,
+  };
 
-  const telaioH = H;
-  const telaioL = L;
+  if (L <= 0 || H <= 0 || pT.base_mm <= 0) return invalid;
 
-  const nodeCorrection = (() => {
-    switch (profile.node_type) {
-      case 'Z': return pw * 0.5;
-      case 'T': return pw * 0.6;
-      case 'L': return pw * 0.4;
-      default: return 0;
-    }
-  })();
+  // ── TELAIO ESTERNO (tagli a 45° sulle misure esterne) ──
+  const telaioMontanteLen = H; // filo esterno aletta
+  const telaioTraversoLen = L;
 
-  const spazioDisponibile = L - pw * 2 - ariaPerimetrale * 2 - ariaNodi * (numAnte - 1);
-  const antaW = Math.max(0, spazioDisponibile / numAnte - nodeCorrection);
-  const antaH = Math.max(0, H - pw * 2 - ariaPerimetrale * 2);
+  // ── LUCE INTERNA DEL TELAIO ──
+  // Sottraiamo il profilo intero (base) da ogni lato
+  const H_luce = H - 2 * pT.base_mm;
+  const L_luce = L - 2 * pT.base_mm;
 
-  const antaX = (i: number) =>
-    pw + ariaPerimetrale + i * (antaW + nodeCorrection + ariaNodi);
-  const antaY = pw + ariaPerimetrale;
+  // ── CALCOLO ANTE (profilo Z) ──
+  // H anta: la luce netta meno l'aria perim da ogni lato;
+  //         il sormonto aggiunge materiale perché l'anta entra nella battuta
+  const antaH_netta = H_luce - 2 * ariaPerimetrale;
+  const antaH_cut = antaH_netta + 2 * pA.overlap_mm;
 
-  const pieces: CutPiece[] = [
-    { component: 'Montanti Telaio', quantity: 2, length_mm: telaioH, cut_angle: 45, category: 'telaio' },
-    { component: 'Traversi Telaio', quantity: 2, length_mm: telaioL, cut_angle: 45, category: 'telaio' },
-    { component: 'Montanti Ante', quantity: numAnte * 2, length_mm: antaH, cut_angle: profile.cut_angle, category: 'anta' },
-    { component: 'Traversi Ante', quantity: numAnte * 2, length_mm: antaW, cut_angle: profile.cut_angle, category: 'anta' },
-  ];
+  // W anta: spazio disponibile orizzontale tolto aria e nodi invertitore
+  const invertitoriTotale = numAnte > 1 ? (numAnte - 1) * (invertitoreSpessore + ariaNodi) : 0;
+  const W_disponibile = L_luce - 2 * ariaPerimetrale - invertitoriTotale;
+  const antaW_netta = Math.max(0, W_disponibile / numAnte);
+  const antaW_cut = antaW_netta + 2 * pA.overlap_mm;
 
+  // ── DIVISORE T (montanti / traversini interni tra ante) ──
+  // Formula industriale: Luce interna + 2 × SpessoreCollo telaio
+  // = H_luce + 2 × neck_telaio → il T "entra" nel collo del perimetro
+  const divisoreLen = H_luce + 2 * pT.neck_mm;
+
+  // ── POSIZIONAMENTO SVG ──
+  // L'anta inizia all'interno del profilo telaio + aria, con offset per il sormonto (visivo)
+  const antaY = pT.base_mm + ariaPerimetrale; // dalla sommità interna + aria
+
+  // X posizione di ogni anta (bordo sinistro del profilo anta, includendo sormonto)
+  const antaX = (i: number): number => {
+    const baseX = pT.base_mm + ariaPerimetrale; // inizio luce interna + aria
+    const pitch = antaW_netta + invertitoreSpessore + ariaNodi;
+    return baseX + i * pitch;
+  };
+
+  // ── DISTINTA DI TAGLIO ──
+  const pieces: CutPiece[] = [];
+
+  // Telaio esterno
+  pieces.push({
+    component: 'Montanti Telaio',
+    profileCode: pT.code,
+    quantity: 2,
+    length_mm: Math.round(telaioMontanteLen * 10) / 10,
+    cut_angle: 45,
+    category: 'telaio',
+    color: BLUE,
+  });
+  pieces.push({
+    component: 'Traversi Telaio',
+    profileCode: pT.code,
+    quantity: 2,
+    length_mm: Math.round(telaioTraversoLen * 10) / 10,
+    cut_angle: 45,
+    category: 'telaio',
+    color: BLUE,
+  });
+
+  // Ante
+  pieces.push({
+    component: 'Montanti Anta',
+    profileCode: pA.code,
+    quantity: numAnte * 2,
+    length_mm: Math.round(antaH_cut * 10) / 10,
+    cut_angle: pA.cut_angle,
+    category: 'anta',
+    color: GREEN,
+  });
+  pieces.push({
+    component: 'Traversi Anta',
+    profileCode: pA.code,
+    quantity: numAnte * 2,
+    length_mm: Math.round(antaW_cut * 10) / 10,
+    cut_angle: pA.cut_angle,
+    category: 'anta',
+    color: GREEN,
+  });
+
+  // Divisori (solo se numAnte > 1)
   if (numAnte > 1) {
-    const nodoLen = antaH + nodeCorrection * 2;
     pieces.push({
-      component: `Montanti Nodo (${profile.node_type})`,
+      component: `Montanti Divisore (${pD.section_type})`,
+      profileCode: pD.code,
       quantity: numAnte - 1,
-      length_mm: nodoLen,
+      length_mm: Math.round(divisoreLen * 10) / 10,
       cut_angle: 90,
       category: 'nodo',
+      color: AMBER,
     });
   }
 
-  return { pieces, telaioH, telaioL, antaW, antaH, antaX, antaY, profileWidth: pw, ariaPerim: ariaPerimetrale, ariaNodi, valid: true };
+  return {
+    pieces,
+    H_luce: Math.round(H_luce * 10) / 10,
+    L_luce: Math.round(L_luce * 10) / 10,
+    antaW_netta: Math.round(antaW_netta * 10) / 10,
+    antaW_cut: Math.round(antaW_cut * 10) / 10,
+    antaH_netta: Math.round(antaH_netta * 10) / 10,
+    antaH_cut: Math.round(antaH_cut * 10) / 10,
+    divisoreLen: Math.round(divisoreLen * 10) / 10,
+    antaX,
+    antaY,
+    frameBase: pT.base_mm,
+    antaBase: pA.base_mm,
+    antaOverlap: pA.overlap_mm,
+    ariaPerim: ariaPerimetrale,
+    ariaNodi,
+    invertitore: invertitoreSpessore,
+    valid: antaW_netta > 0 && antaH_netta > 0,
+  };
 }

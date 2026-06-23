@@ -1,0 +1,1 @@
+- [SerrCAD Pro Architecture](serrcad-arch.md) — Full-stack CAD/CAM app: Vite+React (port 5000) + Express API (port 3001) + PostgreSQL/Drizzle ORM. Backend workflow has no waitForPort configured (detection issue with localhost binding).
