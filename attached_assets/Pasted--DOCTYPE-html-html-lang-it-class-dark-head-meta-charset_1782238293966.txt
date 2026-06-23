@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>SerrCAD Pro - Alluminio & Ferro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { background-color: #121214; color: #e4e4e7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+    <header class="bg-[#1a1a1e] border-b border-[#2a2a30] px-4 py-3 flex justify-between items-center shrink-0">
+        <div class="flex items-center gap-2">
+            <span class="text-blue-500 font-bold text-xl">Serr<span class="text-emerald-400">CAD</span></span>
+            <span class="bg-[#2a2a30] text-xs px-2 py-0.5 rounded text-zinc-400">v1.0 Pro</span>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm px-4 py-1.5 rounded-lg font-medium transition-all active:scale-95">
+                Esporta / Stampa
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        
+        <section class="w-full md:w-80 bg-[#1a1a1e] border-r border-[#2a2a30] p-4 flex flex-col gap-4 overflow-y-auto shrink-0">
+            <div>
+                <h2 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-2">Dimensioni Struttura (mm)</h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-xs text-zinc-500 block mb-1">Larghezza (L)</label>
+                        <input type="number" id="inputL" value="1200" oninput="aggiornaTutto()" class="w-full bg-[#2a2a30] border border-[#3a3a42] rounded-lg p-2 text-white focus:outline-none focus:border-blue-500 text-center font-mono">
+                    </div>
+                    <div>
+                        <label class="text-xs text-zinc-500 block mb-1">Altezza (H)</label>
+                        <input type="number" id="inputH" value="2100" oninput="aggiornaTutto()" class="w-full bg-[#2a2a30] border border-[#3a3a42] rounded-lg p-2 text-white focus:outline-none focus:border-blue-500 text-center font-mono">
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-2">Configurazione Ante</h2>
+                <label class="text-xs text-zinc-500 block mb-1">Numero di Ante (Max 4)</label>
+                <div class="grid grid-cols-4 gap-1 bg-[#2a2a30] p-1 rounded-lg">
+                    <button onclick="cambiaAnte(1)" id="btnAnte1" class="py-1.5 text-sm rounded bg-blue-600 font-medium">1</button>
+                    <button onclick="cambiaAnte(2)" id="btnAnte2" class="py-1.5 text-sm rounded text-zinc-400 hover:bg-[#3a3a42]">2</button>
+                    <button onclick="cambiaAnte(3)" id="btnAnte3" class="py-1.5 text-sm rounded text-zinc-400 hover:bg-[#3a3a42]">3</button>
+                    <button onclick="cambiaAnte(4)" id="btnAnte4" class="py-1.5 text-sm rounded text-zinc-400 hover:bg-[#3a3a42]">4</button>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-2">Spazi di Lavorazione (Aria)</h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-xs text-zinc-500 block mb-1">Aria Perimetrale</label>
+                        <input type="number" id="inputAriaPerim" value="5" oninput="aggiornaTutto()" class="w-full bg-[#2a2a30] border border-[#3a3a42] rounded-lg p-2 text-white text-center font-mono">
+                    </div>
+                    <div>
+                        <label class="text-xs text-zinc-500 block mb-1">Aria Nodi Centrali</label>
+                        <input type="number" id="inputAriaNodi" value="6" oninput="aggiornaTutto()" class="w-full bg-[#2a2a30] border border-[#3a3a42] rounded-lg p-2 text-white text-center font-mono">
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-2">Archivio Profili Rapido</h2>
+                <label class="text-xs text-zinc-500 block mb-1">Seleziona Profilo Telaio</label>
+                <select id="selectProfilo" onchange="aggiornaTutto()" class="w-full bg-[#2a2a30] border border-[#3a3a42] rounded-lg p-2 text-white focus:outline-none text-sm">
+                    <option value="40">Tubolare Ferro (40mm)</option>
+                    <option value="50">Tubolare Ferro (50mm)</option>
+                    <option value="45">Alluminio RPT 45 (Zeta/Taglio Termico)</option>
+                    <option value="65">Alluminio Premium 65 (Zeta)</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="flex-1 bg-[#0f0f11] flex items-center justify-center p-6 relative overflow-hidden min-h-[300px]">
+            <div class="w-full h-full flex items-center justify-center">
+                <svg id="canvasSVG" class="max-w-full max-h-full drop-shadow-2xl" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+                    </svg>
+            </div>
+        </section>
+
+        <section class="w-full md:w-96 bg-[#1a1a1e] border-l border-[#2a2a30] p-4 flex flex-col gap-4 overflow-y-auto shrink-0 safe-bottom">
+            <div>
+                <h2 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-2">📋 Distinta di Taglio Live</h2>
+                <div class="overflow-x-auto rounded-lg border border-[#2a2a30]">
+                    <table class="w-full text-left text-xs text-zinc-300">
+                        <thead class="bg-[#2a2a30] text-zinc-400 uppercase text-[10px] tracking-wider">
+                            <tr>
+                                <th class="p-2">Componente</th>
+                                <th class="p-2 text-center">Pz</th>
+                                <th class="p-2 text-right">Misura (mm)</th>
+                                <th class="p-2 text-center">Taglio</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabellaDistinta">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="bg-[#222227] p-3 rounded-lg border border-[#2a2a30]">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-zinc-400">Ottimizzazione Barre (6m):</span>
+                    <span id="txtBarre6m" class="font-bold text-emerald-400 font-mono">-</span>
+                </div>
+                <div class="flex justify-between items-center text-xs mt-1">
+                    <span class="text-zinc-400">Sfrido Totale stimato:</span>
+                    <span id="txtSfrido" class="font-bold text-amber-500 font-mono">-</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let numAnte = 1;
+
+        function cambiaAnte(n) {
+            numAnte = n;
+            for(let i=1; i<=4; i++) {
+                const btn = document.getElementById(`btnAnte${i}`);
+                if(i === n) {
+                    btn.classList.remove('text-zinc-400', 'hover:bg-[#3a3a42]');
+                    btn.classList.add('bg-blue-600', 'text-white', 'font-medium');
+                } else {
+                    btn.classList.add('text-zinc-400', 'hover:bg-[#3a3a42]');
+                    btn.classList.remove('bg-blue-600', 'text-white', 'font-medium');
+                }
+            }
+            aggiornaTutto();
+        }
+
+        function aggiornaTutto() {
+            const L = parseFloat(document.getElementById('inputL').value) || 0;
+            const H = parseFloat(document.getElementById('inputH').value) || 0;
+            const spessoreProfilo = parseFloat(document.getElementById('selectProfilo').value) || 40;
+            const ariaPerim = parseFloat(document.getElementById('inputAriaPerim').value) || 0;
+            const ariaNodi = parseFloat(document.getElementById('inputAriaNodi').value) || 0;
+
+            if (L <= 0 || H <= 0) return;
+
+            // --- 1. CALCOLO GEOMETRICO DISTINTA ---
+            // Telaio Esterno
+            const tagliTelaioH = H;
+            const tagliTelaioL = L;
+
+            // Calcolo Ante Interne Spaziate
+            const spazioDisponibileL = L - (spessoreProfilo * 2) - (ariaPerim * 2) - (ariaNodi * (numAnte - 1));
+            const larghezzaSingolaAnta = spazioDisponibileL / numAnte;
+            const altezzaAnte = H - (spessoreProfilo * 2) - (ariaPerim * 2);
+
+            // Popola Tabella Distinta
+            const tbody = document.getElementById('tabellaDistinta');
+            let htmlDistinta = `
+                <tr class="border-b border-[#2a2a30]">
+                    <td class="p-2 font-medium">Montanti Telaio</td>
+                    <td class="p-2 text-center text-zinc-400">2</td>
+                    <td class="p-2 text-right font-mono text-blue-400">${tagliTelaioH.toFixed(0)}</td>
+                    <td class="p-2 text-center text-zinc-500">45°</td>
+                </tr>
+                <tr class="border-b border-[#2a2a30]">
+                    <td class="p-2 font-medium">Traversi Telaio</td>
+                    <td class="p-2 text-center text-zinc-400">2</td>
+                    <td class="p-2 text-right font-mono text-blue-400">${tagliTelaioL.toFixed(0)}</td>
+                    <td class="p-2 text-center text-zinc-500">45°</td>
+                </tr>
+                <tr class="border-b border-[#2a2a30] bg-[#1e1e24]">
+                    <td class="p-2 font-medium text-emerald-400">Montanti Ante</td>
+                    <td class="p-2 text-center text-zinc-400">${numAnte * 2}</td>
+                    <td class="p-2 text-right font-mono text-emerald-400">${altezzaAnte.toFixed(0)}</td>
+                    <td class="p-2 text-center text-zinc-500">90°</td>
+                </tr>
+                <tr class="border-b border-[#2a2a30] bg-[#1e1e24]">
+                    <td class="p-2 font-medium text-emerald-400">Traversi Ante</td>
+                    <td class="p-2 text-center text-zinc-400">${numAnte * 2}</td>
+                    <td class="p-2 text-right font-mono text-emerald-400">${larghezzaSingolaAnta.toFixed(0)}</td>
+                    <td class="p-2 text-center text-zinc-500">90°</td>
+                </tr>
+            `;
+            tbody.innerHTML = htmlDistinta;
+
+            // Algoritmo Sfrido Barre da 6 metri (Semplificato per UI)
+            const totaleMillimetri = (tagliTelaioH * 2) + (tagliTelaioL * 2) + (altezzaAnte * numAnte * 2) + (larghezzaSingolaAnta * numAnte * 2);
+            const numeroBarre = Math.ceil(totaleMillimetri / 6000);
+            document.getElementById('txtBarre6m').innerText = `${numeroBarre} Pz`;
+            document.getElementById('txtSfrido').innerText = `${((1 - (totaleMillimetri / (numeroBarre * 6000))) * 100).toFixed(1)}%`;
+
+            // --- 2. DISEGNO AUTOMATICO SVG ---
+            const svg = document.getElementById('canvasSVG');
+            svg.innerHTML = ''; // Svuota Canvas
+
+            // Proporzioni per centrare il disegno nell'area 800x800
+            const maxDim = Math.max(L, H);
+            const scala = 600 / maxDim;
+            const offsetX = (800 - (L * scala)) / 2;
+            const offsetY = (800 - (H * scala)) / 2;
+
+            const s = spessoreProfilo * scala;
+            const aPerim = ariaPerim * scala;
+            const aNodi = ariaNodi * scala;
+
+            // Disegna Telaio Esterno
+            let telaio = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            telaio.setAttribute("x", offsetX);
+            telaio.setAttribute("y", offsetY);
+            telaio.setAttribute("width", L * scala);
+            telaio.setAttribute("height", H * scala);
+            telaio.setAttribute("fill", "none");
+            telaio.setAttribute("stroke", "#3a3a42");
+            telaio.setAttribute("stroke-width", s);
+            svg.appendChild(telaio);
+
+            // Disegna Ante Interne
+            const wAnta = larghezzaSingolaAnta * scala;
+            const hAnta = altezzaAnte * scala;
+
+            for(let i=0; i<numAnte; i++) {
+                const xAnta = offsetX + s + aPerim + (i * (wAnta + aNodi));
+                const yAnta = offsetY + s + aPerim;
+
+                // Profilo Anta
+                let antaRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                antaRect.setAttribute("x", xAnta);
+                antaRect.setAttribute("y", yAnta);
+                antaRect.setAttribute("width", wAnta);
+                antaRect.setAttribute("height", hAnta);
+                antaRect.setAttribute("fill", "none");
+                antaRect.setAttribute("stroke", "#10b981"); // Verde Smeraldo per le Ante
+                antaRect.setAttribute("stroke-width", s * 0.8); // Anta leggermente più sottile graficamente
+                svg.appendChild(antaRect);
+
+                // Vetro Interno (Azzurro semitrasparente)
+                let vetro = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                vetro.setAttribute("x", xAnta + (s*0.8));
+                vetro.setAttribute("y", yAnta + (s*0.8));
+                vetro.setAttribute("width", wAnta - (s*1.6));
+                vetro.setAttribute("height", hAnta - (s*1.6));
+                vetro.setAttribute("fill", "rgba(56, 189, 248, 0.15)");
+                vetro.setAttribute("stroke", "rgba(56, 189, 248, 0.3)");
+                svg.appendChild(vetro);
+
+                // Linea apertura stilizzata (Triangolo tratteggiato)
+                let lineeApertura = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                lineeApertura.setAttribute("d", `M ${xAnta} ${yAnta} L ${xAnta + wAnta} ${yAnta + (hAnta/2)} L ${xAnta} ${yAnta + hAnta}`);
+                lineeApertura.setAttribute("fill", "none");
+                lineeApertura.setAttribute("stroke", "#4b5563");
+                lineeApertura.setAttribute("stroke-dasharray", "4");
+                svg.appendChild(lineeApertura);
+            }
+
+            // QUOTE ESTERNE DI BASE
+            let testoL = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            testoL.setAttribute("x", 400);
+            testoL.setAttribute("y", offsetY - 20);
+            testoL.setAttribute("fill", "#3b82f6");
+            testoL.setAttribute("text-anchor", "middle");
+            testoL.setAttribute("class", "font-mono text-sm font-bold");
+            testoL.textContent = `L: ${L.toFixed(0)} mm`;
+            svg.appendChild(testoL);
+
+            let testoH = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            testoH.setAttribute("x", offsetX - 20);
+            testoH.setAttribute("y", 400);
+            testoH.setAttribute("fill", "#3b82f6");
+            testoH.setAttribute("transform", `rotate(-90, ${offsetX - 20}, 400)`);
+            testoH.setAttribute("text-anchor", "middle");
+            testoH.setAttribute("class", "font-mono text-sm font-bold");
+            testoH.textContent = `H: ${H.toFixed(0)} mm`;
+            svg.appendChild(testoH);
+        }
+
+        // Avvio iniziale automatico
+        aggiornaTutto();
+    </script>
+</body>
+</html>
